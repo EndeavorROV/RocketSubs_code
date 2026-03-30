@@ -1,0 +1,205 @@
+#include <Servo.h>
+
+
+
+byte servoPin_updown = 3; // up and down
+byte potentiometerPin_updown = A0; //up and down
+byte potentiometerPin_turning = A1; //Turning
+byte potentiometerPin_crab = A2; //crabbing
+byte potentiometerPin_forward_backward = A3; //forward backward
+byte servoPin_backright = 5; //back right
+byte servoPin_backleft = 6; //back left
+byte servoPin_frontright = 9; //front right
+byte servoPin_frontleft = 10; //front left
+
+
+Servo servo_updown;
+Servo servo_backright;
+Servo servo_backleft;
+Servo servo_frontright;
+Servo servo_frontleft;
+
+typedef struct MyList{
+  float frontleft;
+  float frontright;
+  float backleft;
+  float backright;
+}MyList_t;
+
+MyList_t crabbingfn(float crabvalue);
+MyList_t forwardfn(float forwardvalue);
+MyList_t turningfn(float crabvalue);
+
+void setup() {
+  Serial.begin(9600);
+  servo_updown.attach(servoPin_updown);
+  servo_updown.writeMicroseconds(1500);
+
+  servo_backright.attach(servoPin_backright);
+  servo_backright.writeMicroseconds(1500);
+  servo_backleft.attach(servoPin_backleft);
+  servo_backleft.writeMicroseconds(1500);
+  servo_frontright.attach(servoPin_frontright);
+  servo_frontright.writeMicroseconds(1500);
+  servo_frontleft.attach(servoPin_frontleft);
+  servo_frontleft.writeMicroseconds(1500);
+  delay(3000); //change back to 7000
+}
+
+
+void loop() {
+  int maxUP = analogRead(potentiometerPin_updown);
+  int maxcrab = analogRead(potentiometerPin_crab);
+  int maxforwardbackward = analogRead(potentiometerPin_forward_backward);
+  int maxturn = analogRead(potentiometerPin_turning);
+  int updown_value = map(maxUP, 0, 1023, 1100, 1900);
+  //TODO: Below three lines
+  //Make sure updown_value is correct. Change 1100, 1900
+  int forwardbackward_value = map(maxforwardbackward, 0, 1023, -511, 512);
+  int turn_value = map(maxturn, 0, 1023, -511, 512);
+  int crabvalue = map(maxcrab, 0, 1023, -511, 512);
+
+  float frontleft_value;
+  float frontright_value;
+  float backright_value;
+  float backleft_value;
+  MyList_t fourVals;
+  if (abs(crabvalue) >=abs(turn_value)){
+    fourVals = crabbingfn(crabvalue);    
+  }
+  else {
+    fourVals = turningfn(turn_value);    
+  }
+ 
+  frontleft_value = fourVals.frontleft;
+  frontright_value = fourVals.frontright;
+  backleft_value = fourVals.backleft;
+  backright_value = fourVals.backright;
+
+ 
+  //float frontleft_value= MyList.a;
+  //, frontright_value, backright_value, backleft_value = crabbingfn(crabvalue);
+  //Serial.println("frontleft_value");
+  int frontleft_value_int = map(frontleft_value, -511, 512, 1100, 1900);
+  int frontright_value_int = map(frontright_value, -511, 512, 1100, 1900);
+  int backleft_value_int = map(backleft_value, -511, 512, 1100, 1900);
+  int backright_value_int = map(backright_value, -511, 512, 1100, 1900);  
+  servo_updown.writeMicroseconds(updown_value);
+  servo_backright.writeMicroseconds(backright_value_int);
+  servo_backleft.writeMicroseconds(backleft_value_int);
+  servo_frontright.writeMicroseconds(frontright_value_int);
+  servo_frontleft.writeMicroseconds(frontleft_value_int);
+  /*
+  Serial.println("updown_value");
+  Serial.println(updown_value);
+  Serial.println("backright_value_int");
+  Serial.println(backright_value_int);
+  Serial.println("backleft_value_int");
+  Serial.println(backleft_value_int);
+  Serial.println("frontright_value_int");
+  Serial.println(frontright_value_int);
+  Serial.println("frontleft_value_int");
+  Serial.println(frontleft_value_int);
+  */
+  float absolute = float(abs(backright_value) + abs(backleft_value) + abs(frontright_value) + abs(frontleft_value));
+  Serial.println(absolute);
+
+
+}
+
+MyList_t crabbingfn(float crabvalue)
+{ MyList_t retVal;
+  retVal.frontleft = -crabvalue;
+  retVal.frontright = crabvalue;
+  retVal.backleft = -crabvalue;
+  retVal.backright = crabvalue;
+  return retVal;
+}
+
+MyList_t forwardfn(float forwardvalue)
+{ MyList_t retVal;
+  retVal.frontleft = forwardvalue;
+  retVal.frontright = forwardvalue;
+  retVal.backleft = -forwardvalue;
+  retVal.backright = -forwardvalue;
+  return retVal;
+}
+
+MyList_t turningfn(float turnvalue)
+{ MyList_t retVal;
+  retVal.frontleft = turnvalue;
+  retVal.frontright = -turnvalue;
+  retVal.backleft = -turnvalue;
+  retVal.backright = turnvalue;
+  return retVal;
+}
+
+MyList_t diafn(float forwardvalue, float crabvalue)
+{ if((crabvalue>0) && (forwardvalue>0)){
+  MyList_t retVal;
+  retVal.frontleft = 1;
+  retVal.frontright = 0;
+  retVal.backleft = 0;
+  retVal.backright = -1;
+  return retVal;
+  }
+ if((crabvalue>0) && (forwardvalue<0)){
+  MyList_t retVal;
+  retVal.frontleft = 0;
+  retVal.frontright = -1;
+  retVal.backleft = 1;
+  retVal.backright = 0;
+  return retVal;
+  }
+ if((crabvalue<0) && (forwardvalue<0)){
+  MyList_t retVal;
+  retVal.frontleft = -1;
+  retVal.frontright = 0;
+  retVal.backleft = 0;
+  retVal.backright = 1;
+  return retVal;
+  }
+ if((crabvalue<0) && (forwardvalue>0)){
+  MyList_t retVal;
+  retVal.frontleft = 0;
+  retVal.frontright = 1;
+  retVal.backleft = -1;
+  retVal.backright = 0;
+  return retVal;
+  }
+ 
+}
+
+
+MyList_t fowardcrabfn(float forwardvalue, float crabvalue){
+  MyList_t retVal;
+  float forwardcomp = forwardvalue/4;
+  float crabcomp = crabcomp/4;
+  if(crabvalue>=0){
+    retVal.frontleft = sqrt(forwardcomp*forwardcomp+crabcomp*crabcomp);
+    retVal.frontright = sqrt(forwardcomp*forwardcomp+crabcomp*crabcomp);
+    retVal.backleft = sqrt(forwardcomp*forwardcomp+crabcomp*crabcomp);
+    retVal.backright = -sqrt(forwardcomp*forwardcomp+crabcomp*crabcomp);
+  }
+  if(crabvalue<0){
+    retVal.frontleft = sqrt(forwardcomp*forwardcomp+crabcomp*crabcomp);
+    retVal.frontright = sqrt(forwardcomp*forwardcomp+crabcomp*crabcomp);
+    retVal.backleft = -sqrt(forwardcomp*forwardcomp+crabcomp*crabcomp);
+    retVal.backright = sqrt(forwardcomp*forwardcomp+crabcomp*crabcomp);
+  }
+  return retVal;
+ 
+}
+
+//MyList_t crabbingfn (float crabvalue)
+//{
+  //float constant = crabvalue*1/4*sqrt(2); //swap constant if backwards
+//  float constant = crabvalue; //swap constant if backwards
+//  float frontleft_value = constant;
+//  float frontright_value = -constant;
+//  float backleft_value = constant;
+//  float backright_value = -constant;
+//  return frontleft_value, frontright_value, backleft_value, backright_value;
+//  return crabvalue, frontright_value, backleft_value, backright_value;
+
+//  }
